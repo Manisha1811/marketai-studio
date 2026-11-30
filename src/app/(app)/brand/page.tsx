@@ -1,169 +1,171 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertTriangle, Info, RotateCcw, Save, Sparkles } from "lucide-react";
-import { PageHeader } from "@/components/ui/misc";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle, Save, Sparkles, Undo2 } from "lucide-react";
+import { PageHeader, Tabs } from "@/components/ui/misc";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input, Label, PillGroup, Select, Textarea } from "@/components/ui/input";
 import { Notice, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
-import { defaultBrand, useBrand, type BrandProfile } from "@/lib/brand-store";
+import { FormMessage } from "@/components/auth/fields";
+import {
+  AISection,
+  AudienceSection,
+  BrandSection,
+  BusinessInfoSection,
+  GoalsSection,
+  normaliseProfile,
+  SocialSection,
+  validateSection,
+  type Errors,
+} from "@/components/business/sections";
+import { useBusiness } from "@/lib/business/store";
+import { profileCompletion, type BusinessProfile } from "@/lib/business/types";
 
-const types = ["Restaurant", "Hotel", "Cafe", "Resort", "Bar", "Bakery"];
-const voices = ["Warm & welcoming", "Luxury & elegant", "Fun & playful", "Professional"] as const;
+const TABS = [
+  { id: "business", label: "Business information", sections: ["business"] },
+  { id: "brand", label: "Brand identity", sections: ["brand"] },
+  { id: "audience", label: "Target audience", sections: ["audiences"] },
+  { id: "goals", label: "Marketing goals", sections: ["goals"] },
+  { id: "social", label: "Social accounts", sections: ["socials", "business"] },
+  { id: "ai", label: "AI preferences", sections: ["ai"] },
+] as const satisfies readonly { id: string; label: string; sections: readonly (keyof BusinessProfile)[] }[];
 
-export default function BrandPage() {
+type TabLabel = (typeof TABS)[number]["label"];
+
+function BusinessProfileSettings() {
+  const router = useRouter();
+  const params = useSearchParams();
   const toast = useToast();
-  const { brand, save, ready, error: loadError, live } = useBrand();
-  const [form, setForm] = useState<BrandProfile>(brand);
+  const biz = useBusiness();
+  const [form, setForm] = useState<BusinessProfile | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
-  useEffect(() => setForm(brand), [brand]);
+  const tab = TABS.find((t) => t.id === params.get("tab")) ?? TABS[0];
 
-  const set = <K extends keyof BrandProfile>(k: K, v: BrandProfile[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const dirty = JSON.stringify(form) !== JSON.stringify(brand);
+  // Load the saved profile into the form (and again after a save from elsewhere).
+  useEffect(() => {
+    if (biz.ready) setForm(structuredClone(biz.profile));
+  }, [biz.ready, biz.profile]);
 
-  const onSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name?.trim()) {
-      toast("Business name is required", { tone: "info" });
+  const dirty = useMemo(() => form && JSON.stringify(form) !== JSON.stringify(biz.profile), [form, biz.profile]);
+
+  const switchTab = (label: TabLabel) => {
+    if (dirty && !window.confirm("You have unsaved changes. Leave this tab without saving?")) return;
+    setForm(structuredClone(biz.profile));
+    setErrors({});
+    setFailure(null);
+    const t = TABS.find((x) => x.label === label)!;
+    router.replace(`/brand?tab=${t.id}`, { scroll: false });
+  };
+
+  const cancel = () => {
+    setForm(structuredClone(biz.profile));
+    setErrors({});
+    setFailure(null);
+    toast("Changes discarded", { tone: "info" });
+  };
+
+  const save = async () => {
+    if (!form) return;
+    const errs = tab.sections.reduce<Errors>((acc, s) => ({ ...acc, ...validateSection(s, form) }), {});
+    setErrors(errs);
+    if (Object.keys(errs).length) {
+      setFailure("Please fix the highlighted fields.");
       return;
     }
+    setFailure(null);
     setSaving(true);
     try {
-      await save(form);
-      toast("Brand profile saved", { description: "The AI will use this in every request." });
-    } catch (err) {
-      toast("Couldn't save your profile", { description: (err as Error).message, tone: "info" });
+      const clean = normaliseProfile(form);
+      if (!biz.businessId && tab.id !== "business") throw new Error("Please save your Business information first.");
+      for (const s of tab.sections) await biz.save(s, clean);
+      setForm(clean);
+      toast("Changes saved", { description: "MarketAI will use your updated profile from your next request." });
+    } catch (e) {
+      setFailure((e as Error).message);
     } finally {
       setSaving(false);
     }
   };
 
-  if (!ready)
+  if (biz.error)
     return (
-      <div aria-busy="true" aria-label="Loading brand profile">
-        <Skeleton className="h-9 w-56" />
-        <Skeleton className="mt-3 h-4 w-96 max-w-full" />
-        <Skeleton className="mt-8 h-96 rounded-2xl" />
+      <Notice icon={AlertTriangle} title="Couldn't load your Business Profile" tone="warning">
+        {biz.error} <button className="ml-1 text-brand-300 underline cursor-pointer" onClick={() => biz.reload()}>Try again</button>
+      </Notice>
+    );
+
+  if (!form)
+    return (
+      <div aria-busy="true" aria-label="Loading business profile">
+        <Skeleton className="h-9 w-64" />
+        <Skeleton className="mt-6 h-10 w-full max-w-3xl" />
+        <Skeleton className="mt-6 h-96 rounded-2xl" />
       </div>
     );
 
+  const { percent } = profileCompletion(biz.profile);
+  const props = { value: form, onChange: setForm, errors };
+
   return (
-    <form onSubmit={onSave}>
+    <>
       <PageHeader
-        title="Brand Profile"
-        description="Teach MarketAI about your business. Everything here shapes the content the AI creates."
+        title="Business Profile"
+        description="Everything MarketAI knows about your business. Update it any time — the AI uses the latest version automatically."
         actions={
-          <>
-            <Button type="button" variant="ghost" onClick={() => setForm(live ? brand : defaultBrand)} disabled={live && !dirty}>
-              <RotateCcw className="size-4" /> {live ? "Undo changes" : "Reset"}
-            </Button>
-            <Button type="submit" loading={saving} disabled={!dirty}>
-              {!saving && <Save className="size-4" />} Save changes
-            </Button>
-          </>
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+            <span className="text-xs text-slate-400">Profile complete</span>
+            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-gradient-to-r from-brand-500 to-emerald-400" style={{ width: `${percent}%` }} /></span>
+            <span className="text-sm font-semibold text-white">{percent}%</span>
+          </div>
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title="Business details" />
-            <CardBody className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="name" hint="Required">Business name</Label>
-                <Input id="name" value={form.name ?? ""} onChange={(e) => set("name", e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="type">Business type</Label>
-                <Select id="type" value={form.type} onChange={(e) => set("type", e.target.value)}>
-                  {types.map((t) => <option key={t}>{t}</option>)}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="location">Location</Label>
-                <Input id="location" value={form.location ?? ""} onChange={(e) => set("location", e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="tagline">Tagline</Label>
-                <Input id="tagline" value={form.tagline ?? ""} onChange={(e) => set("tagline", e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="website">Website</Label>
-                <Input id="website" value={form.website ?? ""} onChange={(e) => set("website", e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="instagram">Instagram</Label>
-                <Input id="instagram" value={form.instagram ?? ""} onChange={(e) => set("instagram", e.target.value)} />
-              </div>
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader title="Voice & audience" description="How should your marketing sound, and who is it for?" />
-            <CardBody className="space-y-4">
-              <div>
-                <Label>Brand voice</Label>
-                <PillGroup label="Brand voice" options={voices} value={(form.voice as (typeof voices)[number]) ?? voices[0]} onChange={(v) => set("voice", v)} />
-              </div>
-              <div>
-                <Label htmlFor="audience">Target audience</Label>
-                <Textarea id="audience" rows={2} value={form.audience ?? ""} onChange={(e) => set("audience", e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="usp">What makes you special?</Label>
-                <Textarea id="usp" rows={3} value={form.usp ?? ""} onChange={(e) => set("usp", e.target.value)} />
-              </div>
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader title="Brand colours" />
-            <CardBody className="grid gap-4 sm:grid-cols-2">
-              {(["primaryColor", "secondaryColor"] as const).map((k) => (
-                <div key={k}>
-                  <Label htmlFor={k}>{k === "primaryColor" ? "Primary colour" : "Secondary colour"}</Label>
-                  <div className="flex gap-2">
-                    <input id={k} type="color" value={form[k] ?? "#8b5cf6"} onChange={(e) => set(k, e.target.value)} className="h-11 w-14 cursor-pointer rounded-xl border border-white/10 bg-transparent p-1" />
-                    <Input value={form[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-label={`${k} hex`} />
-                  </div>
-                </div>
-              ))}
-            </CardBody>
-          </Card>
+      {!biz.live && (
+        <div className="mb-5">
+          <Notice icon={Sparkles} title="Demo mode">Your profile is saved in this browser only. Connect Supabase to save it to your account.</Notice>
         </div>
+      )}
 
-        <div className="space-y-4 lg:sticky lg:top-24 lg:h-fit">
-          <Card className="overflow-hidden">
-            <div className="h-20" style={{ background: `linear-gradient(120deg, ${form.primaryColor}, ${form.secondaryColor})` }} />
-            <div className="-mt-8 px-5 pb-5">
-              <div className="grid size-16 place-items-center rounded-2xl border-4 border-navy-900 text-xl font-bold text-white" style={{ background: form.primaryColor }}>
-                {(form.name ?? "?")[0]}
-              </div>
-              <h3 className="mt-3 text-lg font-semibold text-white">{form.name || "Your business"}</h3>
-              <p className="text-sm text-slate-400">{form.type} · {form.location}</p>
-              {form.tagline && <p className="mt-3 text-sm italic text-slate-300">“{form.tagline}”</p>}
-              {(form.instagram || form.website) && (
-                <p className="mt-3 text-xs text-slate-500">{[form.instagram, form.website].filter(Boolean).join(" · ")}</p>
-              )}
-            </div>
-          </Card>
-          <Notice icon={Sparkles} title="Used by the AI">
-            Your name, type, location, voice, audience and USP are sent with every AI request so results sound like you.
-          </Notice>
-          {loadError ? (
-            <Notice icon={AlertTriangle} title="Couldn't load your saved profile" tone="warning">{loadError}</Notice>
-          ) : live ? (
-            <Notice icon={Info} title="Saved to your account">Your profile is stored securely in your MarketAI account.</Notice>
-          ) : (
-            <Notice icon={Info} title="Saved in this browser" tone="warning">
-              Demo mode: your profile is stored on this device only.
-            </Notice>
-          )}
+      <Tabs tabs={TABS.map((t) => t.label)} value={tab.label} onChange={switchTab} className="mb-6" />
+
+      <Card className="p-5 sm:p-8 animate-fade-in" key={tab.id}>
+        {tab.id === "business" && <BusinessInfoSection {...props} />}
+        {tab.id === "brand" && <BrandSection {...props} uploadLogo={biz.uploadLogo} />}
+        {tab.id === "audience" && <AudienceSection {...props} />}
+        {tab.id === "goals" && <GoalsSection {...props} />}
+        {tab.id === "social" && <SocialSection {...props} />}
+        {tab.id === "ai" && <AISection {...props} />}
+      </Card>
+
+      {failure && <div className="mt-4"><FormMessage tone="error">{failure}</FormMessage></div>}
+
+      {/* Sticky action bar */}
+      <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-white/5 bg-navy-950/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm text-slate-400">{dirty ? "You have unsaved changes." : "All changes saved."}</p>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={cancel} disabled={!dirty || saving}>
+              <Undo2 className="size-4" /> Cancel
+            </Button>
+            <Button onClick={save} loading={saving} disabled={!dirty}>
+              {!saving && <Save className="size-4" />} Save changes
+            </Button>
+          </div>
         </div>
       </div>
-    </form>
+    </>
+  );
+}
+
+export default function BusinessProfilePage() {
+  return (
+    <Suspense>
+      <BusinessProfileSettings />
+    </Suspense>
   );
 }

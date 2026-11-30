@@ -6,12 +6,11 @@ import { PageHeader, Tabs } from "@/components/ui/misc";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Select, Switch } from "@/components/ui/input";
+import { Switch } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { useIntegrationStatus } from "@/components/assistant/integration-status";
-import { signOut, useUser } from "@/lib/data/user";
-import { getSupabase } from "@/lib/supabase/client";
+import { AccountSettings } from "@/components/account-settings";
 
 const tabs = ["Account", "Notifications", "Integrations", "Team"] as const;
 
@@ -21,8 +20,6 @@ export default function SettingsPage() {
   const toast = useToast();
   const status = useIntegrationStatus();
   const [tab, setTab] = useState<(typeof tabs)[number]>("Account");
-  const { user, loading: userLoading, live } = useUser();
-  const [savingAccount, setSavingAccount] = useState(false);
   const [notif, setNotif] = useState({ approvals: true, weekly: true, insights: false, billing: true });
 
   return (
@@ -30,55 +27,7 @@ export default function SettingsPage() {
       <PageHeader title="Settings" description="Manage your account, notifications, connected services and team." />
       <Tabs tabs={tabs} value={tab} onChange={setTab} className="mb-6" />
 
-      {tab === "Account" && (
-        <Card className="max-w-3xl animate-fade-in">
-          <CardHeader title="Account details" />
-          <CardBody>
-            {live && userLoading ? (
-              <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>
-            ) : (
-            <form
-              key={user?.id ?? "demo"}
-              className="grid gap-4 sm:grid-cols-2"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const sb = getSupabase();
-                if (!sb) {
-                  toast("Not saved — demo mode", { description: "Connect Supabase to save account settings.", tone: "info" });
-                  return;
-                }
-                const f = new FormData(e.currentTarget);
-                setSavingAccount(true);
-                const { error } = await sb.auth.updateUser({
-                  data: { full_name: String(f.get("fname")).trim(), language: f.get("lang"), timezone: f.get("tz") },
-                });
-                setSavingAccount(false);
-                if (error) toast("Couldn't save", { description: error.message, tone: "info" });
-                else toast("Account settings saved");
-              }}
-            >
-              <div><Label htmlFor="fname">Full name</Label><Input id="fname" name="fname" defaultValue={live ? (user?.user_metadata?.full_name ?? "") : "Alex Fernandes"} placeholder="Your name" /></div>
-              <div>
-                <Label htmlFor="email" hint={live ? "Login email" : undefined}>Email</Label>
-                <Input id="email" type="email" value={live ? (user?.email ?? "") : "alex@goldenspoon.example"} readOnly className="opacity-70" />
-              </div>
-              <div>
-                <Label htmlFor="lang">Language</Label>
-                <Select id="lang" name="lang" defaultValue={user?.user_metadata?.language ?? "English"}>{["English", "Português", "Español", "Français", "Deutsch", "हिन्दी"].map((l) => <option key={l}>{l}</option>)}</Select>
-              </div>
-              <div>
-                <Label htmlFor="tz">Time zone</Label>
-                <Select id="tz" name="tz" defaultValue={user?.user_metadata?.timezone ?? "Asia/Kolkata"}>{["Asia/Kolkata", "Europe/Lisbon", "Europe/London", "Europe/Madrid", "America/New_York", "Asia/Dubai"].map((l) => <option key={l}>{l}</option>)}</Select>
-              </div>
-              <div className="flex flex-wrap justify-between gap-2 sm:col-span-2">
-                <Button type="button" variant="ghost" onClick={() => signOut()}>Log out</Button>
-                <Button type="submit" loading={savingAccount}>Save changes</Button>
-              </div>
-            </form>
-            )}
-          </CardBody>
-        </Card>
-      )}
+      {tab === "Account" && <AccountSettings />}
 
       {tab === "Notifications" && (
         <Card className="max-w-3xl animate-fade-in">

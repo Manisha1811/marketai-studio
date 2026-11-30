@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, CalendarPlus, Check, Copy, RefreshCw, Sparkles, type LucideIcon } from "lucide-react";
 import { askAssistant } from "@/lib/ai/client";
 import type { AssistantMode } from "@/lib/ai/prompts";
-import { brandForAI, useBrand } from "@/lib/brand-store";
+import { useBusiness } from "@/lib/business/store";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import type { Platform } from "@/lib/mock-data";
  * Returns the state + a ready-made result panel.
  */
 export function useGenerator(mode: AssistantMode) {
-  const { brand } = useBrand();
+  const biz = useBusiness();
   const [result, setResult] = useState<{ text: string; demo: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -30,7 +30,7 @@ export function useGenerator(mode: AssistantMode) {
     setLoading(true);
     setError(null);
     try {
-      const { reply, demo } = await askAssistant({ messages: [{ role: "user", content: prompt }], mode, brand: brandForAI(brand) });
+      const { reply, demo } = await askAssistant({ messages: [{ role: "user", content: prompt }], mode, business: biz.live ? undefined : biz.profile });
       setResult({ text: reply, demo });
     } catch (e) {
       setError((e as Error).message);

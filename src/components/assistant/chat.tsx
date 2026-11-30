@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { AlertTriangle, Bot, CalendarPlus, Check, Copy, RotateCcw, Sparkles } from "lucide-react";
 import { askAssistant, type ChatMessage } from "@/lib/ai/client";
-import { brandForAI, useBrand } from "@/lib/brand-store";
+import { useBusiness } from "@/lib/business/store";
 import { PromptBox } from "./prompt-box";
 import { RichText } from "./rich-text";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,8 @@ export function AssistantChat() {
   const params = useSearchParams();
   const router = useRouter();
   const toast = useToast();
-  const { brand } = useBrand();
+  const biz = useBusiness();
+  const businessName = biz.profile.business.name;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -33,7 +34,7 @@ export function AssistantChat() {
     try {
       const { reply, demo } = await askAssistant({
         messages: next.map(({ role, content }) => ({ role, content })),
-        brand: brandForAI(brand),
+        business: biz.live ? undefined : biz.profile,
       });
       setMessages((m) => [...m, { id: uid(), role: "assistant", content: reply, demo }]);
     } catch (err) {
@@ -91,7 +92,7 @@ export function AssistantChat() {
             What should we <span className="text-gradient">promote today?</span>
           </h2>
           <p className="mt-2 max-w-lg text-slate-400">
-            I know {brand.name ? <span className="text-slate-200">{brand.name}</span> : "your business"} from your Brand Profile. Ask for posts, reels, campaigns or a full weekly plan.
+            I already know {businessName ? <span className="text-slate-200">{businessName}</span> : "your business"} from your Business Profile — no need to repeat yourself. Ask for posts, reels, campaigns or a full weekly plan.
           </p>
           <div className="mt-8 w-full max-w-3xl text-left">
             <PromptBox onSubmit={(p) => send(p)} disabled={loading} autoFocus />

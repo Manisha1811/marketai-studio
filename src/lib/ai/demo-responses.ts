@@ -1,4 +1,5 @@
-import type { AssistantMode, BrandContext } from "./prompts";
+import type { AssistantMode } from "./prompts";
+import type { BusinessProfile } from "@/lib/business/types";
 
 /**
  * DEMO MODE replies.
@@ -15,9 +16,12 @@ function pick(prompt: string) {
   return "posts";
 }
 
-export function demoReply(prompt: string, mode: AssistantMode, brand?: BrandContext) {
-  const name = brand?.name || "your business";
-  const kind = mode === "reel" ? "reel" : mode === "content" ? "posts" : pick(prompt);
+export function demoReply(prompt: string, mode: AssistantMode, profile?: BusinessProfile | null) {
+  const name = profile?.business.name || "your business";
+  const where = profile?.business.location ? ` in ${profile.business.location}` : "";
+  let kind = mode === "reel" ? "reel" : mode === "content" ? "posts" : pick(prompt);
+  // AI memory in demo mode: a hotel or resort gets hotel-style answers by default.
+  if (kind === "posts" && mode === "chat" && ["Hotel", "Resort"].includes(profile?.business.category ?? "")) kind = "hotel";
 
   switch (kind) {
     case "reel":
@@ -56,7 +60,7 @@ export function demoReply(prompt: string, mode: AssistantMode, brand?: BrandCont
 **Next step:** Approve this plan and I'll generate every post and add it to your calendar.`;
 
     case "hotel":
-      return `## 🏨 Hotel campaign — "Escape the Ordinary"
+      return `## 🏨 Campaign for ${name}${where} — "Escape the Ordinary"
 
 **Objective:** Increase direct weekend bookings by 25% in 4 weeks.
 **Audience:** Couples 28–45 within a 3-hour drive.

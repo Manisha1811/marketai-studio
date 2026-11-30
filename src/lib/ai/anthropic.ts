@@ -1,6 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { buildSystemPrompt, type AssistantMode, type BrandContext } from "./prompts";
+import { buildSystemPrompt, type AssistantMode } from "./prompts";
 
 /**
  * ANTHROPIC (CLAUDE) — SERVER-SIDE ONLY
@@ -25,7 +25,7 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 export async function generateWithClaude(opts: {
   messages: ChatTurn[];
   mode: AssistantMode;
-  brand?: BrandContext;
+  briefing: string;
 }) {
   const response = await getClient().beta.messages.create({
     model: AI_MODEL,
@@ -34,7 +34,7 @@ export async function generateWithClaude(opts: {
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "medium" },
-    system: buildSystemPrompt(opts.mode, opts.brand),
+    system: buildSystemPrompt(opts.mode, opts.briefing),
     messages: opts.messages,
   });
 

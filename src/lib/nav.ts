@@ -51,7 +51,7 @@ export const navSections: { title: string; items: NavItem[] }[] = [
   {
     title: "Account",
     items: [
-      { label: "Brand Profile", href: "/brand", icon: Store, description: "Your business identity" },
+      { label: "Business Profile", href: "/brand", icon: Store, description: "Business, brand, audience, goals & AI" },
       { label: "Subscription", href: "/subscription", icon: CreditCard, description: "Plan & billing" },
       { label: "Settings", href: "/settings", icon: Settings, description: "Preferences & integrations" },
     ],

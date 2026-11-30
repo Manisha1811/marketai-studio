@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, LifeBuoy, LogOut, Menu, Search, Settings, Sparkles, Store } from "lucide-react";
 import { allNavItems } from "@/lib/nav";
-import { useBrand } from "@/lib/brand-store";
+import { useBusiness } from "@/lib/business/store";
 import { signOut } from "@/lib/data/user";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,8 @@ function useClickOutside<T extends HTMLElement>(onOutside: () => void) {
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const router = useRouter();
-  const { brand } = useBrand();
+  const { profile } = useBusiness();
+  const brand = { name: profile.business.name || "Your business", type: profile.business.category, logo: profile.brand.logoUrl };
   const [query, setQuery] = useState("");
   const [menu, setMenu] = useState<null | "bell" | "profile">(null);
   const close = () => setMenu(null);
@@ -123,7 +124,12 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             aria-label="Account menu"
             aria-expanded={menu === "profile"}
           >
-            <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-amber-400 to-pink-500 text-xs font-bold text-white">{initials || "MA"}</span>
+            {brand.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={brand.logo} alt="" className="size-8 rounded-lg bg-white object-contain" />
+            ) : (
+              <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-amber-400 to-pink-500 text-xs font-bold text-white">{initials || "MA"}</span>
+            )}
             <span className="hidden text-left md:block">
               <span className="block max-w-36 truncate text-sm font-medium text-white">{brand.name}</span>
               <span className="block text-xs text-slate-500">{brand.type}</span>
@@ -133,7 +139,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           {menu === "profile" && (
             <div className="absolute right-0 top-12 w-56 overflow-hidden rounded-xl border border-white/10 bg-navy-850 py-1 shadow-2xl animate-fade-in">
               {[
-                { href: "/brand", label: "Brand profile", icon: Store },
+                { href: "/brand", label: "Business profile", icon: Store },
                 { href: "/settings", label: "Settings", icon: Settings },
                 { href: "/contact#support", label: "Help & support", icon: LifeBuoy },
               ].map((i) => (

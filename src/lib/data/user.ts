@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
+import { resetBusinessCache } from "@/lib/business/store";
 
 /** The logged-in Supabase user (null in demo mode or when logged out). */
 export function useUser() {
@@ -27,5 +28,6 @@ export function useUser() {
 export async function signOut() {
   const sb = getSupabase();
   if (sb) await sb.auth.signOut();
+  resetBusinessCache();
   window.location.assign("/login");
 }

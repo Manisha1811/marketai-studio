@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Label, PillGroup } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { useBrand } from "@/lib/brand-store";
+import { useBusiness } from "@/lib/business/store";
 import { cn } from "@/lib/utils";
 
 const templates = [
@@ -26,7 +26,8 @@ const sizeIcons = { "Square 1:1": Square, "Story 9:16": Smartphone, "Landscape 1
 
 export default function DesignStudioPage() {
   const toast = useToast();
-  const { brand } = useBrand();
+  const { profile } = useBusiness();
+  const brand = { name: profile.business.name };
   const [tplId, setTplId] = useState<string>(templates[0].id);
   const tpl = templates.find((t) => t.id === tplId)!;
   const [headline, setHeadline] = useState<string>(tpl.headline);

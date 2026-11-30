@@ -29,7 +29,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, Notice, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { BarChart } from "@/components/charts/bar-chart";
-import { useBrand } from "@/lib/brand-store";
+import { useBusiness } from "@/lib/business/store";
 import { overviewStats, recentActivity, weeklyReach } from "@/lib/mock-data";
 import { useCampaigns } from "@/lib/data/campaigns";
 import { usePosts } from "@/lib/data/posts";
@@ -47,13 +47,21 @@ const quickActions = [
 const statIcons = [Eye, Heart, Send, Users];
 const activityIcons = { ai: Sparkles, publish: Send, approve: CheckCircle2, upload: Upload, insight: TrendingUp };
 
+function headline(category: string) {
+  if (category === "Hotel" || category === "Resort") return "Let's fill more rooms this week.";
+  if (category === "Cloud Kitchen" || category === "Bakery") return "Let's get more orders this week.";
+  if (category === "Restaurant" || category === "Cafe") return "Let's fill more tables this week.";
+  return "Let's bring in more customers this week.";
+}
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
 export default function DashboardPage() {
-  const { brand } = useBrand();
+  const { profile } = useBusiness();
+  const brand = { name: profile.business.name, type: profile.business.category, location: profile.business.location, logo: profile.brand.logoUrl };
   const toast = useToast();
   const posts = usePosts();
   const camps = useCampaigns();
@@ -79,13 +87,19 @@ export default function DashboardPage() {
         <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-brand-500/20 blur-3xl" />
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2 text-sm text-slate-400">
-            <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-amber-400 to-pink-500 text-[11px] font-bold text-white">
-              {(brand.name ?? "G")[0]}
-            </span>
-            <span className="text-slate-200">{brand.name}</span>· {brand.type} · {brand.location}
+            {brand.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={brand.logo} alt="" className="size-7 rounded-lg bg-white object-contain" />
+            ) : (
+              <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-amber-400 to-pink-500 text-[11px] font-bold text-white">
+                {(brand.name || "M")[0]}
+              </span>
+            )}
+            <span className="text-slate-200">{brand.name}</span>
+            {[brand.type, brand.location].filter(Boolean).map((x) => <span key={x}>· {x}</span>)}
           </div>
           <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
-            {greeting()} 👋 <span className="text-gradient">Let&apos;s fill more tables this week.</span>
+            {greeting()} 👋 <span className="text-gradient">{headline(brand.type)}</span>
           </h1>
           <p className="mt-1.5 text-slate-400">{posts.loading || camps.loading
               ? "Loading your marketing…"

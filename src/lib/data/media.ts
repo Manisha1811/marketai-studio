@@ -37,7 +37,7 @@ export function useMedia() {
   });
 
   /** Uploads files. Returns how many succeeded and any error messages. */
-  const upload = async (files: File[]) => {
+  const upload = async (files: File[], tag = "Uploads") => {
     const valid = files.filter((f) => f.type.startsWith("image/") || f.type.startsWith("video/"));
     const problems: string[] = [];
     if (valid.length < files.length) problems.push("Some files were skipped — only images and videos are allowed.");
@@ -47,7 +47,7 @@ export function useMedia() {
     const added: (MediaItem & { path?: string })[] = [];
 
     if (!sb) {
-      ok.forEach((f) => added.push({ id: crypto.randomUUID(), name: f.name, type: f.type.startsWith("video/") ? "video" : "image", tag: "Uploads", size: formatSize(f.size), url: URL.createObjectURL(f), ...style }));
+      ok.forEach((f) => added.push({ id: crypto.randomUUID(), name: f.name, type: f.type.startsWith("video/") ? "video" : "image", tag, size: formatSize(f.size), url: URL.createObjectURL(f), ...style }));
     } else {
       const uid = await currentUserId();
       if (!uid) return { added: 0, problems: ["Please log in again to upload files."] };
@@ -60,7 +60,7 @@ export function useMedia() {
           continue;
         }
         const type = f.type.startsWith("video/") ? "video" : "image";
-        const { data, error } = await sb.from("media").insert({ name: f.name, type, size_bytes: f.size, storage_path: path }).select().single();
+        const { data, error } = await sb.from("media").insert({ name: f.name, type, tag, size_bytes: f.size, storage_path: path }).select().single();
         if (error) {
           await sb.storage.from(BUCKET).remove([path]); // keep storage and table in sync
           problems.push(`${f.name}: ${friendlyError(error)}`);

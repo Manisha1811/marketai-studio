@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isProtectedPath, isSupabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/supabase/config";
+import { applyRemember, isProtectedPath, isSupabaseConfigured, REMEMBER_COOKIE, supabaseKey, supabaseUrl } from "@/lib/supabase/config";
 
 /**
  * Runs before every page request.
@@ -13,6 +13,7 @@ export async function middleware(request: NextRequest) {
   if (!isSupabaseConfigured) return NextResponse.next();
 
   let response = NextResponse.next({ request });
+  const remember = request.cookies.get(REMEMBER_COOKIE)?.value !== "0";
 
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
@@ -20,7 +21,7 @@ export async function middleware(request: NextRequest) {
       setAll: (toSet, headers) => {
         toSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, applyRemember(options, remember)));
         Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
       },
     },
@@ -44,7 +45,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (loggedIn && (path === "/login" || path === "/signup")) {
+  if (loggedIn && (path === "/login" || path === "/signup" || path === "/forgot-password")) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";

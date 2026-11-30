@@ -1,6 +1,7 @@
 "use client";
 
-import type { AssistantMode, BrandContext } from "./prompts";
+import type { AssistantMode } from "./prompts";
+import type { BusinessProfile } from "@/lib/business/types";
 
 export type ChatMessage = { id: string; role: "user" | "assistant"; content: string; demo?: boolean; error?: boolean };
 
@@ -8,7 +9,8 @@ export type ChatMessage = { id: string; role: "user" | "assistant"; content: str
 export async function askAssistant(opts: {
   messages: { role: "user" | "assistant"; content: string }[];
   mode?: AssistantMode;
-  brand?: BrandContext;
+  /** Demo mode only — in live mode the server loads the saved profile itself. */
+  business?: BusinessProfile;
 }): Promise<{ reply: string; demo: boolean }> {
   const res = await fetch("/api/assistant", {
     method: "POST",

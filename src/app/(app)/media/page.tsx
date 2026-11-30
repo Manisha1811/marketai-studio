@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { useMedia } from "@/lib/data/media";
 
-const filters = ["All", "Images", "Videos", "Food", "Drinks", "Venue", "Team", "Uploads"] as const;
+const filters = ["All", "Images", "Videos", "Brand", "Product", "Venue", "Food", "Drinks", "Team", "Uploads"] as const;
 
 export default function MediaPage() {
   const toast = useToast();
