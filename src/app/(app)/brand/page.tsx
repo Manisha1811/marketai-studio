@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Info, RotateCcw, Save, Sparkles } from "lucide-react";
+import { AlertTriangle, Info, RotateCcw, Save, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/ui/misc";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ const voices = ["Warm & welcoming", "Luxury & elegant", "Fun & playful", "Profes
 
 export default function BrandPage() {
   const toast = useToast();
-  const { brand, save, ready } = useBrand();
+  const { brand, save, ready, error: loadError, live } = useBrand();
   const [form, setForm] = useState<BrandProfile>(brand);
   const [saving, setSaving] = useState(false);
 
@@ -31,10 +31,14 @@ export default function BrandPage() {
       return;
     }
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 500));
-    save(form);
-    setSaving(false);
-    toast("Brand profile saved", { description: "The AI will use this in every request." });
+    try {
+      await save(form);
+      toast("Brand profile saved", { description: "The AI will use this in every request." });
+    } catch (err) {
+      toast("Couldn't save your profile", { description: (err as Error).message, tone: "info" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (!ready)
@@ -53,8 +57,8 @@ export default function BrandPage() {
         description="Teach MarketAI about your business. Everything here shapes the content the AI creates."
         actions={
           <>
-            <Button type="button" variant="ghost" onClick={() => setForm(defaultBrand)}>
-              <RotateCcw className="size-4" /> Reset
+            <Button type="button" variant="ghost" onClick={() => setForm(live ? brand : defaultBrand)} disabled={live && !dirty}>
+              <RotateCcw className="size-4" /> {live ? "Undo changes" : "Reset"}
             </Button>
             <Button type="submit" loading={saving} disabled={!dirty}>
               {!saving && <Save className="size-4" />} Save changes
@@ -140,16 +144,22 @@ export default function BrandPage() {
               </div>
               <h3 className="mt-3 text-lg font-semibold text-white">{form.name || "Your business"}</h3>
               <p className="text-sm text-slate-400">{form.type} · {form.location}</p>
-              <p className="mt-3 text-sm italic text-slate-300">“{form.tagline}”</p>
+              {form.tagline && <p className="mt-3 text-sm italic text-slate-300">“{form.tagline}”</p>}
               <p className="mt-3 text-xs text-slate-500">{form.instagram} · {form.website}</p>
             </div>
           </Card>
           <Notice icon={Sparkles} title="Used by the AI">
             Your name, type, location, voice, audience and USP are sent with every AI request so results sound like you.
           </Notice>
-          <Notice icon={Info} title="Saved in this browser" tone="warning">
-            Until the database is connected, your profile is stored on this device only.
-          </Notice>
+          {loadError ? (
+            <Notice icon={AlertTriangle} title="Couldn't load your saved profile" tone="warning">{loadError}</Notice>
+          ) : live ? (
+            <Notice icon={Info} title="Saved to your account">Your profile is stored securely in your MarketAI account.</Notice>
+          ) : (
+            <Notice icon={Info} title="Saved in this browser" tone="warning">
+              Demo mode: your profile is stored on this device only.
+            </Notice>
+          )}
         </div>
       </div>
     </form>

@@ -8,6 +8,7 @@ import { brandForAI, useBrand } from "@/lib/brand-store";
 import { PromptBox } from "./prompt-box";
 import { RichText } from "./rich-text";
 import { Badge } from "@/components/ui/badge";
+import { saveAIDraft, titleFromAI } from "@/lib/data/posts";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 
@@ -136,12 +137,15 @@ export function AssistantChat() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() =>
-                              toast("Saved as a draft (demo)", {
-                                description: "Permanent saving to your Calendar is connected in the database step.",
-                                tone: "info",
-                              })
-                            }
+                            onClick={async () => {
+                              try {
+                                const r = await saveAIDraft({ title: titleFromAI(m.content, "AI Assistant idea"), content: m.content });
+                                if (r.live) toast("Saved for approval", { description: "Find it in Pending approvals and in your Calendar." });
+                                else toast("Not saved — demo mode", { description: "Connect Supabase to save drafts to your calendar.", tone: "info" });
+                              } catch (e) {
+                                toast("Couldn't save", { description: (e as Error).message, tone: "info" });
+                              }
+                            }}
                           >
                             <CalendarPlus className="size-3.5" /> Save to calendar
                           </Button>

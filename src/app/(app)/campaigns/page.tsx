@@ -2,15 +2,16 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Calendar, Megaphone, Plus, Search, Target, Wallet } from "lucide-react";
+import { AlertTriangle, Calendar, Megaphone, Plus, Search, Target, Wallet } from "lucide-react";
 import { PageHeader, Modal, Tabs } from "@/components/ui/misc";
 import { Card } from "@/components/ui/card";
 import { Badge, DemoBadge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback";
+import { EmptyState, Notice, Skeleton } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { campaigns as seed, type Campaign, type Platform } from "@/lib/mock-data";
+import { type CampaignStatus, type Platform } from "@/lib/mock-data";
+import { useCampaigns } from "@/lib/data/campaigns";
 import { compactNumber, cn } from "@/lib/utils";
 
 const filters = ["All", "Active", "Scheduled", "Draft", "Completed"] as const;
@@ -23,7 +24,9 @@ function fmt(d: string) {
 function CampaignsInner() {
   const params = useSearchParams();
   const toast = useToast();
-  const [items, setItems] = useState<Campaign[]>(seed);
+  const camps = useCampaigns();
+  const items = camps.items;
+  const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
@@ -37,26 +40,43 @@ function CampaignsInner() {
     (c) => (filter === "All" || c.status === filter) && c.name.toLowerCase().includes(q.toLowerCase()),
   );
 
-  const create = (e: React.FormEvent<HTMLFormElement>) => {
+  const create = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const platforms = allPlatforms.filter((p) => f.get(p));
-    const c: Campaign = {
-      id: crypto.randomUUID(),
-      name: String(f.get("name")),
-      goal: String(f.get("goal")) || "Grow awareness",
-      status: "Draft",
-      platforms: platforms.length ? platforms : ["Instagram"],
-      start: String(f.get("start")),
-      end: String(f.get("end")),
-      budget: Number(f.get("budget")) || 0,
-      reach: 0,
-      progress: 0,
-    };
-    setItems((i) => [c, ...i]);
-    setFilter("All");
-    setOpen(false);
-    toast("Campaign created as draft", { description: c.name });
+    const start = String(f.get("start"));
+    const end = String(f.get("end"));
+    if (end < start) {
+      toast("End date is before the start date", { tone: "info", description: "Please fix the dates and try again." });
+      return;
+    }
+    setSaving(true);
+    try {
+      const c = await camps.create({
+        name: String(f.get("name")).trim(),
+        goal: String(f.get("goal")) || "Grow awareness",
+        platforms: platforms.length ? platforms : ["Instagram"],
+        start,
+        end,
+        budget: Number(f.get("budget")) || 0,
+      });
+      setFilter("All");
+      setOpen(false);
+      toast(camps.live ? "Campaign saved as draft" : "Campaign created as draft (demo)", { description: c.name });
+    } catch (err) {
+      toast("Couldn't save the campaign", { description: (err as Error).message, tone: "info" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const changeStatus = async (id: string, status: CampaignStatus, message: string) => {
+    try {
+      await camps.setStatus(id, status);
+      toast(message);
+    } catch (err) {
+      toast("Couldn't update the campaign", { description: (err as Error).message, tone: "info" });
+    }
   };
 
   const today = new Date().toISOString().slice(0, 10);
@@ -66,7 +86,7 @@ function CampaignsInner() {
       <PageHeader
         title="Campaign Manager"
         description="Plan, launch and track your promotions across every channel."
-        badge={<DemoBadge />}
+        badge={camps.live ? undefined : <DemoBadge />}
         actions={
           <Button onClick={() => setOpen(true)}>
             <Plus className="size-4" /> New campaign
@@ -82,10 +102,18 @@ function CampaignsInner() {
         </div>
       </div>
 
-      {visible.length === 0 ? (
+      {camps.loading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}
+        </div>
+      ) : camps.error ? (
+        <Notice icon={AlertTriangle} title="Couldn't load your campaigns" tone="warning">
+          {camps.error} <button onClick={camps.reload} className="ml-1 text-brand-300 underline cursor-pointer">Try again</button>
+        </Notice>
+      ) : visible.length === 0 ? (
         <EmptyState
           icon={Megaphone}
-          title={q ? "No campaigns match your search" : `No ${filter.toLowerCase()} campaigns`}
+          title={q ? "No campaigns match your search" : filter === "All" ? "No campaigns yet" : `No ${filter.toLowerCase()} campaigns`}
           description="Create a new campaign, or ask the AI Assistant to build one for your next event."
           action={<Button size="sm" onClick={() => setOpen(true)}><Plus className="size-4" /> New campaign</Button>}
         />
@@ -127,10 +155,7 @@ function CampaignsInner() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      setItems((all) => all.map((x) => (x.id === c.id ? { ...x, status: "Scheduled" } : x)));
-                      toast("Campaign scheduled", { description: c.name });
-                    }}
+                    onClick={() => changeStatus(c.id, "Scheduled", `Scheduled: ${c.name}`)}
                   >
                     Schedule
                   </Button>
@@ -138,10 +163,7 @@ function CampaignsInner() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => {
-                      setItems((all) => all.map((x) => (x.id === c.id ? { ...x, status: "Draft" } : x)));
-                      toast("Campaign paused", { description: "Moved back to drafts.", tone: "info" });
-                    }}
+                    onClick={() => changeStatus(c.id, "Draft", `Paused and moved to drafts: ${c.name}`)}
                   >
                     Pause
                   </Button>
@@ -193,7 +215,7 @@ function CampaignsInner() {
           </div>
           <div className={cn("flex justify-end gap-2 pt-2")}>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit">Create campaign</Button>
+            <Button type="submit" loading={saving}>Create campaign</Button>
           </div>
         </form>
       </Modal>

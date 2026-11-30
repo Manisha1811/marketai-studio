@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { RichText } from "./rich-text";
+import { saveAIDraft, titleFromAI } from "@/lib/data/posts";
+import type { Platform } from "@/lib/mock-data";
 
 /**
  * Shared "generate with AI" logic for Content Studio and Video Studio.
@@ -45,7 +47,9 @@ export function GeneratorResult({
   emptyIcon,
   emptyTitle,
   emptyText,
+  platform,
 }: {
+  platform?: Platform;
   state: ReturnType<typeof useGenerator>;
   emptyIcon: LucideIcon;
   emptyTitle: string;
@@ -53,7 +57,21 @@ export function GeneratorResult({
 }) {
   const toast = useToast();
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
   const { result, error, loading } = state;
+
+  const saveDraft = async (text: string) => {
+    setSaving(true);
+    try {
+      const r = await saveAIDraft({ title: titleFromAI(text, "AI content"), content: text, platform });
+      if (r.live) toast("Saved for approval", { description: "Find it in Pending approvals on your dashboard, and in the Calendar." });
+      else toast("Not saved — demo mode", { description: "Connect Supabase to save drafts to your calendar.", tone: "info" });
+    } catch (e) {
+      toast("Couldn't save the draft", { description: (e as Error).message, tone: "info" });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (loading)
     return (
@@ -115,12 +133,8 @@ export function GeneratorResult({
           <Button size="sm" variant="ghost" onClick={state.regenerate}>
             <RefreshCw className="size-3.5" /> Regenerate
           </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => toast("Saved as a draft (demo)", { description: "Permanent saving is connected in the database step.", tone: "info" })}
-          >
-            <CalendarPlus className="size-3.5" /> Save draft
+          <Button size="sm" variant="secondary" loading={saving} onClick={() => saveDraft(result.text)}>
+            {!saving && <CalendarPlus className="size-3.5" />} Save draft
           </Button>
         </div>
       </div>

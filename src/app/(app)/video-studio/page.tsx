@@ -126,6 +126,7 @@ export default function VideoStudioPage() {
           </Notice>
           <GeneratorResult
             state={gen}
+            platform={platform === "TikTok" ? "TikTok" : platform === "Facebook Reels" ? "Facebook" : "Instagram"}
             emptyIcon={Clapperboard}
             emptyTitle="No Reel planned yet"
             emptyText="Pick a template above or describe your video, then press Generate Reel plan."

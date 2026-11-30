@@ -42,8 +42,10 @@ export function StatusBadge({ status }: { status: string }) {
         ? "info"
         : status === "Draft"
           ? "warning"
-          : "neutral";
-  return <Badge tone={tone}>{status}</Badge>;
+          : status === "Pending"
+            ? "brand"
+            : "neutral";
+  return <Badge tone={tone}>{status === "Pending" ? "Needs approval" : status}</Badge>;
 }
 
 /** Marks something as not yet connected to a real service. */

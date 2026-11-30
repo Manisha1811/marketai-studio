@@ -84,6 +84,7 @@ export default function ContentStudioPage() {
 
         <GeneratorResult
           state={gen}
+          platform={platform === "Google Business" ? "Google" : platform}
           emptyIcon={PenSquare}
           emptyTitle="Your content will appear here"
           emptyText="Choose a platform, describe what you want to promote and press Generate. Try one of the quick ideas to start."

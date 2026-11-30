@@ -1,15 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
+import { usePosts } from "@/lib/data/posts";
+import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
 import { PageHeader, Modal } from "@/components/ui/misc";
 import { Card } from "@/components/ui/card";
 import { Badge, DemoBadge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback";
+import { EmptyState, Notice } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { calendarPosts, type CalendarPost, type Platform } from "@/lib/mock-data";
+import { type CalendarPost, type Platform } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -27,7 +28,9 @@ export default function CalendarPage() {
   const toast = useToast();
   const today = new Date();
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
-  const [posts, setPosts] = useState<CalendarPost[]>(calendarPosts);
+  const postsData = usePosts();
+  const posts = postsData.items;
+  const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState(iso(today));
   const [open, setOpen] = useState(false);
 
@@ -48,24 +51,29 @@ export default function CalendarPage() {
     return m;
   }, [posts]);
 
-  const dayPosts = (byDate[selected] ?? []).sort((a, b) => a.time.localeCompare(b.time));
+  const dayPosts = [...(byDate[selected] ?? [])].sort((a, b) => a.time.localeCompare(b.time));
   const move = (n: number) => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + n, 1));
 
-  const add = (e: React.FormEvent<HTMLFormElement>) => {
+  const add = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const p: CalendarPost = {
-      id: crypto.randomUUID(),
-      title: String(f.get("title")),
-      date: String(f.get("date")),
-      time: String(f.get("time")),
-      platform: f.get("platform") as Platform,
-      status: "Scheduled",
-    };
-    setPosts((all) => [...all, p]);
-    setSelected(p.date);
-    setOpen(false);
-    toast("Post scheduled", { description: `${p.title} · ${p.date} ${p.time}` });
+    setSaving(true);
+    try {
+      const p = await postsData.create({
+        title: String(f.get("title")).trim(),
+        date: String(f.get("date")),
+        time: String(f.get("time")),
+        platform: f.get("platform") as Platform,
+        status: "Scheduled",
+      });
+      setSelected(p.date);
+      setOpen(false);
+      toast(postsData.live ? "Post scheduled" : "Post scheduled (demo)", { description: `${p.title} · ${p.date} ${p.time}` });
+    } catch (err) {
+      toast("Couldn't schedule the post", { description: (err as Error).message, tone: "info" });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -73,11 +81,18 @@ export default function CalendarPage() {
       <PageHeader
         title="Content Calendar"
         description="See everything that's planned, scheduled and published — in one place."
-        badge={<DemoBadge />}
+        badge={postsData.live ? undefined : <DemoBadge />}
         actions={<Button onClick={() => setOpen(true)}><Plus className="size-4" /> Schedule post</Button>}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
+      {postsData.error && (
+        <div className="mb-4">
+          <Notice icon={AlertTriangle} title="Couldn't load your posts" tone="warning">
+            {postsData.error} <button onClick={postsData.reload} className="ml-1 text-brand-300 underline cursor-pointer">Try again</button>
+          </Notice>
+        </div>
+      )}
+      <div className={cn("grid gap-6 xl:grid-cols-[1fr_340px]", postsData.loading && "animate-pulse opacity-60")} aria-busy={postsData.loading}>
         <Card className="p-4 sm:p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-white">
@@ -194,7 +209,7 @@ export default function CalendarPage() {
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit">Schedule</Button>
+            <Button type="submit" loading={saving}>Schedule</Button>
           </div>
         </form>
       </Modal>

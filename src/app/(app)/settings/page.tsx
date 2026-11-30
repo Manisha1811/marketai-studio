@@ -10,6 +10,8 @@ import { Input, Label, Select, Switch } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { useIntegrationStatus } from "@/components/assistant/integration-status";
+import { signOut, useUser } from "@/lib/data/user";
+import { getSupabase } from "@/lib/supabase/client";
 
 const tabs = ["Account", "Notifications", "Integrations", "Team"] as const;
 
@@ -19,6 +21,8 @@ export default function SettingsPage() {
   const toast = useToast();
   const status = useIntegrationStatus();
   const [tab, setTab] = useState<(typeof tabs)[number]>("Account");
+  const { user, loading: userLoading, live } = useUser();
+  const [savingAccount, setSavingAccount] = useState(false);
   const [notif, setNotif] = useState({ approvals: true, weekly: true, insights: false, billing: true });
 
   return (
@@ -30,25 +34,48 @@ export default function SettingsPage() {
         <Card className="max-w-3xl animate-fade-in">
           <CardHeader title="Account details" />
           <CardBody>
+            {live && userLoading ? (
+              <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>
+            ) : (
             <form
+              key={user?.id ?? "demo"}
               className="grid gap-4 sm:grid-cols-2"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                toast("Account settings saved (demo)", { description: "Saved permanently once Supabase is connected.", tone: "info" });
+                const sb = getSupabase();
+                if (!sb) {
+                  toast("Not saved — demo mode", { description: "Connect Supabase to save account settings.", tone: "info" });
+                  return;
+                }
+                const f = new FormData(e.currentTarget);
+                setSavingAccount(true);
+                const { error } = await sb.auth.updateUser({
+                  data: { full_name: String(f.get("fname")).trim(), language: f.get("lang"), timezone: f.get("tz") },
+                });
+                setSavingAccount(false);
+                if (error) toast("Couldn't save", { description: error.message, tone: "info" });
+                else toast("Account settings saved");
               }}
             >
-              <div><Label htmlFor="fname">Full name</Label><Input id="fname" defaultValue="Alex Fernandes" /></div>
-              <div><Label htmlFor="email">Email</Label><Input id="email" type="email" defaultValue="alex@goldenspoon.example" /></div>
+              <div><Label htmlFor="fname">Full name</Label><Input id="fname" name="fname" defaultValue={live ? (user?.user_metadata?.full_name ?? "") : "Alex Fernandes"} placeholder="Your name" /></div>
+              <div>
+                <Label htmlFor="email" hint={live ? "Login email" : undefined}>Email</Label>
+                <Input id="email" type="email" value={live ? (user?.email ?? "") : "alex@goldenspoon.example"} readOnly className="opacity-70" />
+              </div>
               <div>
                 <Label htmlFor="lang">Language</Label>
-                <Select id="lang" defaultValue="English">{["English", "Português", "Español", "Français", "Deutsch"].map((l) => <option key={l}>{l}</option>)}</Select>
+                <Select id="lang" name="lang" defaultValue={user?.user_metadata?.language ?? "English"}>{["English", "Português", "Español", "Français", "Deutsch", "हिन्दी"].map((l) => <option key={l}>{l}</option>)}</Select>
               </div>
               <div>
                 <Label htmlFor="tz">Time zone</Label>
-                <Select id="tz" defaultValue="Europe/Lisbon">{["Europe/Lisbon", "Europe/London", "Europe/Madrid", "America/New_York", "Asia/Dubai"].map((l) => <option key={l}>{l}</option>)}</Select>
+                <Select id="tz" name="tz" defaultValue={user?.user_metadata?.timezone ?? "Asia/Kolkata"}>{["Asia/Kolkata", "Europe/Lisbon", "Europe/London", "Europe/Madrid", "America/New_York", "Asia/Dubai"].map((l) => <option key={l}>{l}</option>)}</Select>
               </div>
-              <div className="flex justify-end sm:col-span-2"><Button type="submit">Save changes</Button></div>
+              <div className="flex flex-wrap justify-between gap-2 sm:col-span-2">
+                <Button type="button" variant="ghost" onClick={() => signOut()}>Log out</Button>
+                <Button type="submit" loading={savingAccount}>Save changes</Button>
+              </div>
             </form>
+            )}
           </CardBody>
         </Card>
       )}
@@ -92,7 +119,7 @@ export default function SettingsPage() {
               ) : (
                 [
                   { name: "Anthropic Claude", desc: status.anthropic ? `Model: ${status.model}` : "Add ANTHROPIC_API_KEY to .env.local", ok: status.anthropic, icon: Bot },
-                  { name: "Supabase", desc: status.supabase ? "Database & auth connected" : "Add Supabase URL + anon key to .env.local", ok: status.supabase, icon: Database },
+                  { name: "Supabase", desc: status.supabase ? "Accounts, database & file storage connected" : "Add Supabase URL + publishable key to .env.local", ok: status.supabase, icon: Database },
                 ].map((s) => (
                   <div key={s.name} className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.02] p-4">
                     <span className="grid size-10 place-items-center rounded-xl bg-brand-500/10 text-brand-300"><s.icon className="size-5" /></span>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, LifeBuoy, LogOut, Menu, Search, Settings, Sparkles, Store } from "lucide-react";
 import { allNavItems } from "@/lib/nav";
 import { useBrand } from "@/lib/brand-store";
+import { signOut } from "@/lib/data/user";
 import { cn } from "@/lib/utils";
 
 const notifications = [
@@ -122,7 +123,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             aria-label="Account menu"
             aria-expanded={menu === "profile"}
           >
-            <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-amber-400 to-pink-500 text-xs font-bold text-white">{initials || "GS"}</span>
+            <span className="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-amber-400 to-pink-500 text-xs font-bold text-white">{initials || "MA"}</span>
             <span className="hidden text-left md:block">
               <span className="block max-w-36 truncate text-sm font-medium text-white">{brand.name}</span>
               <span className="block text-xs text-slate-500">{brand.type}</span>
@@ -135,12 +136,20 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
                 { href: "/brand", label: "Brand profile", icon: Store },
                 { href: "/settings", label: "Settings", icon: Settings },
                 { href: "/contact#support", label: "Help & support", icon: LifeBuoy },
-                { href: "/login", label: "Log out", icon: LogOut },
               ].map((i) => (
                 <Link key={i.href} href={i.href} onClick={close} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 hover:text-white">
                   <i.icon className="size-4" aria-hidden /> {i.label}
                 </Link>
               ))}
+              <button
+                onClick={() => {
+                  close();
+                  signOut();
+                }}
+                className="flex w-full items-center gap-2.5 border-t border-white/5 px-4 py-2.5 text-left text-sm text-slate-300 hover:bg-white/5 hover:text-white cursor-pointer"
+              >
+                <LogOut className="size-4" aria-hidden /> Log out
+              </button>
             </div>
           )}
         </div>

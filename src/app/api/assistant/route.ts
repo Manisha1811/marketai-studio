@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { generateWithClaude, isAnthropicConfigured, type ChatTurn } from "@/lib/ai/anthropic";
 import { demoReply } from "@/lib/ai/demo-responses";
 import type { AssistantMode, BrandContext } from "@/lib/ai/prompts";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getServerUserId } from "@/lib/supabase/server";
 
 /**
  * POST /api/assistant
@@ -25,6 +27,12 @@ export async function POST(req: Request) {
   }
 
   const mode: AssistantMode = body.mode ?? "chat";
+
+  // When accounts are switched on, only logged-in users may use the AI
+  // (stops strangers from spending your Anthropic credits).
+  if (isSupabaseConfigured && !(await getServerUserId())) {
+    return NextResponse.json({ error: "Please log in to use MarketAI." }, { status: 401 });
+  }
 
   // DEMO MODE: no API key configured yet.
   if (!isAnthropicConfigured) {

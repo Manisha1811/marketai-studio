@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownRight,
@@ -21,16 +20,19 @@ import {
   Upload,
   Users,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import { PromptBox } from "@/components/assistant/prompt-box";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge, DemoBadge, StatusBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback";
+import { EmptyState, Notice, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { BarChart } from "@/components/charts/bar-chart";
 import { useBrand } from "@/lib/brand-store";
-import { campaigns, overviewStats, pendingApprovals, recentActivity, weeklyReach } from "@/lib/mock-data";
+import { overviewStats, recentActivity, weeklyReach } from "@/lib/mock-data";
+import { useCampaigns } from "@/lib/data/campaigns";
+import { usePosts } from "@/lib/data/posts";
 import { compactNumber, cn } from "@/lib/utils";
 
 const quickActions = [
@@ -53,15 +55,22 @@ function greeting() {
 export default function DashboardPage() {
   const { brand } = useBrand();
   const toast = useToast();
-  const [approvals, setApprovals] = useState(pendingApprovals);
+  const posts = usePosts();
+  const camps = useCampaigns();
+  const approvals = posts.items.filter((p) => p.status === "Pending");
 
-  const decide = (id: string, approved: boolean) => {
+  const decide = async (id: string, approved: boolean) => {
     const item = approvals.find((a) => a.id === id);
-    setApprovals((a) => a.filter((x) => x.id !== id));
-    toast(approved ? "Approved & scheduled" : "Sent back to AI for changes", { description: item?.title, tone: approved ? "success" : "info" });
+    try {
+      await posts.setStatus(id, approved ? "Scheduled" : "Draft");
+      toast(approved ? "Approved & scheduled" : "Moved back to drafts", { description: item?.title, tone: approved ? "success" : "info" });
+    } catch (e) {
+      toast("Couldn't update the post", { description: (e as Error).message, tone: "info" });
+    }
   };
 
-  const upcoming = campaigns.filter((c) => c.status === "Active" || c.status === "Scheduled");
+  const upcoming = camps.items.filter((c) => c.status === "Active" || c.status === "Scheduled");
+  const activeCount = camps.items.filter((c) => c.status === "Active").length;
 
   return (
     <div className="space-y-6">
@@ -78,7 +87,9 @@ export default function DashboardPage() {
           <h1 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
             {greeting()} 👋 <span className="text-gradient">Let&apos;s fill more tables this week.</span>
           </h1>
-          <p className="mt-1.5 text-slate-400">You have {approvals.length} items waiting for approval and 2 active campaigns.</p>
+          <p className="mt-1.5 text-slate-400">{posts.loading || camps.loading
+              ? "Loading your marketing…"
+              : `You have ${approvals.length} ${approvals.length === 1 ? "item" : "items"} waiting for approval and ${activeCount} active ${activeCount === 1 ? "campaign" : "campaigns"}.`}</p>
           <div className="mt-6 max-w-3xl">
             <PromptBox />
           </div>
@@ -151,7 +162,7 @@ export default function DashboardPage() {
 
         {/* Recent activity */}
         <Card>
-          <CardHeader title="Recent activity" />
+          <CardHeader title="Recent activity" action={<DemoBadge label="Sample" />} />
           <CardBody>
             <ol className="relative space-y-5 before:absolute before:inset-y-1 before:left-[15px] before:w-px before:bg-white/10">
               {recentActivity.map((a) => {
@@ -181,6 +192,16 @@ export default function DashboardPage() {
             action={<ButtonLink href="/campaigns" variant="ghost" size="sm">View all →</ButtonLink>}
           />
           <CardBody className="space-y-3">
+            {camps.loading && [0, 1].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+            {camps.error && <Notice icon={AlertTriangle} title="Couldn't load campaigns" tone="warning">{camps.error}</Notice>}
+            {!camps.loading && !camps.error && upcoming.length === 0 && (
+              <EmptyState
+                icon={Megaphone}
+                title="No upcoming campaigns"
+                description="Plan your next promotion — a seasonal menu, a room offer or an event."
+                action={<ButtonLink href="/campaigns?new=1" size="sm">New campaign</ButtonLink>}
+              />
+            )}
             {upcoming.map((c) => (
               <Link key={c.id} href="/campaigns" className="block rounded-xl border border-white/5 bg-white/[0.02] p-4 transition hover:border-brand-400/30 hover:bg-brand-500/5">
                 <div className="flex items-start justify-between gap-3">
@@ -212,7 +233,11 @@ export default function DashboardPage() {
             description="AI-created content waiting for your OK"
           />
           <CardBody className="space-y-3">
-            {approvals.length === 0 ? (
+            {posts.loading ? (
+              [0, 1].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)
+            ) : posts.error ? (
+              <Notice icon={AlertTriangle} title="Couldn't load approvals" tone="warning">{posts.error}</Notice>
+            ) : approvals.length === 0 ? (
               <EmptyState
                 icon={CheckCheck}
                 title="All caught up!"
@@ -224,12 +249,13 @@ export default function DashboardPage() {
                 <div key={a.id} className="rounded-xl border border-white/5 bg-white/[0.02] p-4 animate-fade-in">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium text-white">{a.title}</p>
-                    <Badge tone="brand">{a.type}</Badge>
                     <Badge>{a.platform}</Badge>
                   </div>
-                  <p className="mt-2 line-clamp-2 text-sm text-slate-400">{a.preview}</p>
+                  {a.content && <p className="mt-2 line-clamp-2 whitespace-pre-line text-sm text-slate-400">{a.content}</p>}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-slate-500">Scheduled: {a.scheduled}</span>
+                    <span className="text-xs text-slate-500">
+                      Planned for {new Date(a.date + "T00:00:00").toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" })}, {a.time}
+                    </span>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" onClick={() => decide(a.id, false)}>
                         <X className="size-3.5" /> Request changes

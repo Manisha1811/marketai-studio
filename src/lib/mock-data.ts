@@ -52,28 +52,17 @@ export const recentActivity = [
   { id: "a5", text: "Google Business post reached 2,140 people", time: "2 days ago", kind: "insight" },
 ] as const;
 
-export type Approval = {
-  id: string;
-  title: string;
-  type: "Post" | "Reel" | "Story" | "Campaign";
-  platform: Platform;
-  scheduled: string;
-  preview: string;
-};
+export type PostStatus = "Draft" | "Pending" | "Scheduled" | "Published";
 
-export const pendingApprovals: Approval[] = [
-  { id: "p1", title: "Christmas menu carousel", type: "Post", platform: "Instagram", scheduled: "Tomorrow, 12:00", preview: "🎄 Our Christmas Eve tasting menu is here — 7 courses, live jazz, and memories to keep. Limited seats!" },
-  { id: "p2", title: "Behind the kitchen reel", type: "Reel", platform: "TikTok", scheduled: "Wed, 18:30", preview: "From farm to fork in 15 seconds 👨‍🍳 Watch Chef Marco prepare our signature dish." },
-  { id: "p3", title: "Lunch special reminder", type: "Story", platform: "Facebook", scheduled: "Thu, 11:00", preview: "Hungry? Our €14 weekday lunch is waiting — starter, main & coffee." },
-];
-
+/** A post in the Content Calendar. status "Pending" = waiting for the owner's approval. */
 export type CalendarPost = {
   id: string;
   date: string; // YYYY-MM-DD
-  time: string;
+  time: string; // HH:MM
   title: string;
+  content?: string;
   platform: Platform;
-  status: "Scheduled" | "Draft" | "Published";
+  status: PostStatus;
 };
 
 export const calendarPosts: CalendarPost[] = [
@@ -86,6 +75,10 @@ export const calendarPosts: CalendarPost[] = [
   { id: "k7", date: "2026-12-15", time: "20:00", title: "Customer review spotlight", platform: "Facebook", status: "Draft" },
   { id: "k8", date: "2026-11-27", time: "12:00", title: "Autumn menu last call", platform: "Instagram", status: "Published" },
   { id: "k9", date: "2026-11-29", time: "17:00", title: "Weekend brunch reel", platform: "TikTok", status: "Published" },
+  // Waiting for approval (shown in the dashboard's "Pending approvals")
+  { id: "p1", date: "2026-12-01", time: "12:00", title: "Christmas menu carousel", platform: "Instagram", status: "Pending", content: "🎄 Our Christmas Eve tasting menu is here — 7 courses, live jazz, and memories to keep. Limited seats!" },
+  { id: "p2", date: "2026-12-02", time: "18:30", title: "Behind the kitchen reel", platform: "TikTok", status: "Pending", content: "From farm to fork in 15 seconds 👨‍🍳 Watch Chef Marco prepare our signature dish." },
+  { id: "p3", date: "2026-12-03", time: "11:00", title: "Lunch special reminder", platform: "Facebook", status: "Pending", content: "Hungry? Our €14 weekday lunch is waiting — starter, main & coffee." },
 ];
 
 export type MediaItem = {
