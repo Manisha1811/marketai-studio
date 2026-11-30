@@ -142,3 +142,10 @@ create policy "Media owners can upload" on storage.objects for insert to authent
   with check (bucket_id = 'media' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "Media owners can delete" on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ---------- API access --------------------------------------------------
+-- Newer Supabase projects may not expose new tables to the API automatically.
+-- These grants make the tables reachable; Row Level Security above still
+-- decides WHICH rows each user can see (logged-out visitors get nothing).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.businesses, public.campaigns, public.posts, public.media to authenticated;

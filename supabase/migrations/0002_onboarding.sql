@@ -254,3 +254,10 @@ revoke execute on function public.set_business_audiences(uuid, jsonb) from publi
 revoke execute on function public.set_marketing_goals(uuid, text[]) from public, anon;
 grant execute on function public.set_business_audiences(uuid, jsonb) to authenticated;
 grant execute on function public.set_marketing_goals(uuid, text[]) to authenticated;
+
+-- ---------- API access (see note in 0001_init.sql) --------------------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.businesses, public.brand_profiles, public.business_audiences,
+  public.marketing_goals, public.social_accounts, public.ai_preferences, public.onboarding_progress
+  to authenticated;
