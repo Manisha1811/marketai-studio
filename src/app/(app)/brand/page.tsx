@@ -145,7 +145,9 @@ export default function BrandPage() {
               <h3 className="mt-3 text-lg font-semibold text-white">{form.name || "Your business"}</h3>
               <p className="text-sm text-slate-400">{form.type} · {form.location}</p>
               {form.tagline && <p className="mt-3 text-sm italic text-slate-300">“{form.tagline}”</p>}
-              <p className="mt-3 text-xs text-slate-500">{form.instagram} · {form.website}</p>
+              {(form.instagram || form.website) && (
+                <p className="mt-3 text-xs text-slate-500">{[form.instagram, form.website].filter(Boolean).join(" · ")}</p>
+              )}
             </div>
           </Card>
           <Notice icon={Sparkles} title="Used by the AI">
