@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MarketAI Studio
 
-## Getting Started
+AI-powered marketing platform for restaurants, hotels, cafes and resorts.
+**Stage 1: project foundation + complete frontend.**
 
-First, run the development server:
+## Start the app
+
+You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install        # 1. download dependencies (first time only)
+npm run dev        # 2. start the development server
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open **http://localhost:3000** in your browser. Edits to files reload the page automatically.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other commands:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run build` | Creates an optimised production build (also checks for errors) |
+| `npm run start` | Runs the production build |
+| `npm run lint` | Checks code quality |
 
-## Learn More
+## Demo mode vs live mode
 
-To learn more about Next.js, take a look at the following resources:
+The app works out of the box in **demo mode**: login accepts any email, data is sample data, and the AI gives template replies labelled “Demo reply”.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To turn on real services, copy `.env.example` to `.env.local` and fill in:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `ANTHROPIC_API_KEY` → real Claude AI replies in the Assistant, Content Studio and Video Studio
+- `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` → reserved for the database/login step
 
-## Deploy on Vercel
+Restart `npm run dev` after editing `.env.local`. **Settings → Integrations** shows what is connected.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## What is real vs placeholder
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Working now | Placeholder (later stages) |
+|---|---|
+| All 14 pages + navigation, responsive | Real user accounts (Supabase) |
+| AI Assistant chat, Content & Video Studio generation (demo or live Claude) | Saving data permanently (database) |
+| Campaigns, calendar, approvals, media uploads — in the current tab, reset on reload | Publishing to Instagram/Facebook/TikTok |
+| Brand Profile — saved in your browser | Payments (Stripe), video rendering, image export |
+
+## Project structure
+
+```
+src/
+├── app/                      Pages (each folder = a URL)
+│   ├── page.tsx              Landing page  →  /
+│   ├── (auth)/               Login & signup (shared split-screen layout)
+│   ├── (app)/                Dashboard area (shared sidebar + top bar)
+│   │   ├── dashboard/  assistant/  content-studio/  video-studio/
+│   │   ├── design-studio/  campaigns/  calendar/  media/  analytics/
+│   │   ├── brand/  subscription/  settings/  reel-studio/ (→ video-studio)
+│   │   └── loading.tsx       Skeleton shown while pages load
+│   └── api/
+│       ├── assistant/        POST: AI replies (Claude or demo)
+│       └── status/           GET: which integrations are configured
+├── components/
+│   ├── ui/                   Reusable building blocks (Button, Card, Badge, Input, Modal, Toast…)
+│   ├── layout/               Sidebar, Topbar, AppShell
+│   ├── assistant/            Prompt box, chat, generator, AI reply formatter
+│   ├── charts/               Bar / area charts
+│   └── marketing/            Landing page pieces
+└── lib/
+    ├── ai/                   Claude client (server-only), prompts, demo replies
+    ├── supabase/             Supabase config placeholder
+    ├── nav.ts                Sidebar menu (single source of truth)
+    ├── mock-data.ts          Sample data
+    ├── plans.ts              Pricing plans
+    └── brand-store.ts        Brand profile storage
+```
+
+> Before launch: replace the example testimonial (login page) and the illustrative stats on the landing page with real customer results.
