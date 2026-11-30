@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronDown, LogOut, Menu, Search, Settings, Sparkles, Store } from "lucide-react";
+import { Bell, ChevronDown, LifeBuoy, LogOut, Menu, Search, Settings, Sparkles, Store } from "lucide-react";
 import { allNavItems } from "@/lib/nav";
 import { useBrand } from "@/lib/brand-store";
 import { cn } from "@/lib/utils";
@@ -134,6 +134,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
               {[
                 { href: "/brand", label: "Brand profile", icon: Store },
                 { href: "/settings", label: "Settings", icon: Settings },
+                { href: "/contact#support", label: "Help & support", icon: LifeBuoy },
                 { href: "/login", label: "Log out", icon: LogOut },
               ].map((i) => (
                 <Link key={i.href} href={i.href} onClick={close} className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5 hover:text-white">

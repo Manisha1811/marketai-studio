@@ -6,7 +6,10 @@ import {
   Clapperboard,
   Coffee,
   Hotel,
+  LifeBuoy,
+  Mail,
   Megaphone,
+  Phone,
   MessageSquareText,
   Palmtree,
   PenSquare,
@@ -20,7 +23,8 @@ import { Navbar } from "@/components/marketing/navbar";
 import { DashboardPreview } from "@/components/marketing/dashboard-preview";
 import { Pricing } from "@/components/marketing/pricing";
 import { ButtonLink } from "@/components/ui/button";
-import { Logo } from "@/components/ui/logo";
+import { Footer } from "@/components/marketing/footer";
+import { contact } from "@/lib/contact";
 
 const features = [
   { icon: Bot, title: "AI Marketing Assistant", text: "Tell it what you want in plain English. It plans, writes and organises your marketing like a full agency team." },
@@ -197,7 +201,7 @@ export default function LandingPage() {
       {/* FAQ */}
       <section id="faq" className="scroll-mt-20 px-4 py-24 sm:px-6 sm:py-32">
         <div className="mx-auto max-w-3xl">
-          <SectionHeading eyebrow="FAQ" title="Questions? Answered." text="Can't find what you need? Our team replies within a few hours." />
+          <SectionHeading eyebrow="FAQ" title="Questions? Answered." text="Can't find what you need? Contact our support team by email or phone." />
           <div className="mt-12 space-y-3">
             {faqs.map((f) => (
               <details key={f.q} className="group glass rounded-2xl px-6 py-5 open:border-brand-400/30">
@@ -208,6 +212,28 @@ export default function LandingPage() {
                 <p className="mt-3 text-sm leading-relaxed text-slate-400">{f.a}</p>
               </details>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CUSTOMER SUPPORT */}
+      <section aria-labelledby="support-heading" className="px-4 pb-16 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-col gap-6 rounded-3xl glass p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-500/15 text-brand-300 ring-1 ring-brand-400/20"><LifeBuoy className="size-6" aria-hidden /></span>
+            <div>
+              <h2 id="support-heading" className="text-xl font-semibold text-white">Customer support</h2>
+              <p className="mt-1 text-sm text-slate-400">Questions before you start, or help with your account? Talk to the {contact.brand} team.</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row md:shrink-0">
+            <a href={contact.emailHref} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/10 px-4 text-sm font-medium text-white transition hover:bg-white/15">
+              <Mail className="size-4" aria-hidden /> {contact.email}
+            </a>
+            <a href={contact.phoneHref} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/10 px-4 text-sm font-medium text-white transition hover:bg-white/15">
+              <Phone className="size-4" aria-hidden /> {contact.phone}
+            </a>
+            <ButtonLink href="/contact">Contact us</ButtonLink>
           </div>
         </div>
       </section>
@@ -226,31 +252,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="border-t border-white/5 px-4 py-14 sm:px-6">
-        <div className="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-2">
-            <Logo />
-            <p className="mt-4 max-w-xs text-sm text-slate-400">The AI marketing platform for restaurants, hotels, cafes and resorts.</p>
-          </div>
-          {[
-            { title: "Product", links: [["Features", "#features"], ["Pricing", "#pricing"], ["AI Assistant", "/assistant"], ["Demo dashboard", "/dashboard"]] },
-            { title: "Industries", links: [["Restaurants", "#industries"], ["Hotels", "#industries"], ["Cafes", "#industries"], ["Resorts", "#industries"]] },
-            { title: "Account", links: [["Log in", "/login"], ["Sign up", "/signup"], ["FAQ", "#faq"], ["How it works", "#how-it-works"]] },
-          ].map((col) => (
-            <div key={col.title}>
-              <p className="text-sm font-semibold text-white">{col.title}</p>
-              <ul className="mt-4 space-y-2.5 text-sm">
-                {col.links.map(([l, h]) => <li key={l}><a href={h} className="text-slate-400 transition hover:text-white">{l}</a></li>)}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <div className="mx-auto mt-12 flex max-w-7xl flex-col items-center justify-between gap-3 border-t border-white/5 pt-8 text-xs text-slate-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} MarketAI Studio. All rights reserved.</p>
-          <p>Made with care for hospitality.</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

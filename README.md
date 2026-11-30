@@ -41,6 +41,7 @@ Restart `npm run dev` after editing `.env.local`. **Settings → Integrations** 
 | AI Assistant chat, Content & Video Studio generation (demo or live Claude) | Saving data permanently (database) |
 | Campaigns, calendar, approvals, media uploads — in the current tab, reset on reload | Publishing to Instagram/Facebook/TikTok |
 | Brand Profile — saved in your browser | Payments (Stripe), video rendering, image export |
+| Contact page, support section, footer email/phone links | Contact form email delivery (form checks input, then offers to open the visitor's own email app) |
 
 ## Project structure
 
@@ -48,6 +49,7 @@ Restart `npm run dev` after editing `.env.local`. **Settings → Integrations** 
 src/
 ├── app/                      Pages (each folder = a URL)
 │   ├── page.tsx              Landing page  →  /
+│   ├── contact/              Contact Us + customer support  →  /contact
 │   ├── (auth)/               Login & signup (shared split-screen layout)
 │   ├── (app)/                Dashboard area (shared sidebar + top bar)
 │   │   ├── dashboard/  assistant/  content-studio/  video-studio/
@@ -69,6 +71,7 @@ src/
     ├── nav.ts                Sidebar menu (single source of truth)
     ├── mock-data.ts          Sample data
     ├── plans.ts              Pricing plans
+    ├── contact.ts            Official email & phone (edit here only)
     └── brand-store.ts        Brand profile storage
 ```
 
